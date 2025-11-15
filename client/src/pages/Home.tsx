@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ShoppingBag, Search, User, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ShoppingBag, Search, User, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { products } from "@shared/schema";
 
@@ -19,7 +19,6 @@ const imageMap: Record<string, string> = {
 
 export default function Home() {
   const [loadingPhase, setLoadingPhase] = useState<"typing" | "transitioning" | "complete">("typing");
-  const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
     const typingTimer = setTimeout(() => {
@@ -38,23 +37,6 @@ export default function Home() {
       return () => clearTimeout(transitionTimer);
     }
   }, [loadingPhase]);
-
-  const handlePrevious = () => {
-    setCurrentIndex((prev) => (prev === 0 ? products.length - 1 : prev - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev === products.length - 1 ? 0 : prev + 1));
-  };
-
-  const getVisibleProducts = () => {
-    const visible = [];
-    for (let i = 0; i < 3; i++) {
-      const index = (currentIndex + i) % products.length;
-      visible.push(products[index]);
-    }
-    return visible;
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -235,26 +217,29 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="relative">
-              <div className="flex items-center gap-6 justify-center">
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={handlePrevious}
-                  className="hover-elevate active-elevate-2 bg-background/80 backdrop-blur-sm rounded-full w-12 h-12 z-10"
-                  data-testid="button-carousel-prev"
-                >
-                  <ChevronLeft className="w-6 h-6" />
-                </Button>
-
-                <div className="flex gap-6 overflow-hidden">
-                  {getVisibleProducts().map((product, idx) => (
+            <div className="relative w-full">
+              <div className="relative w-full flex items-end justify-center" style={{ minHeight: "500px" }}>
+                {products.map((product, idx) => {
+                  const totalProducts = products.length;
+                  const middleIndex = Math.floor(totalProducts / 2);
+                  const isMiddle = idx === middleIndex;
+                  
+                  const position = idx - middleIndex;
+                  const translateY = Math.abs(position) * 40;
+                  const scale = isMiddle ? 1 : 0.85;
+                  
+                  return (
                     <div
-                      key={`${product.id}-${idx}`}
-                      className="relative group hover-elevate active-elevate-2"
+                      key={product.id}
+                      className="relative group hover-elevate active-elevate-2 transition-all duration-300"
+                      style={{
+                        transform: `translateY(${translateY}px) scale(${scale})`,
+                        width: "280px",
+                        marginLeft: idx === 0 ? "0" : "-40px",
+                      }}
                       data-testid={`card-product-${product.id}`}
                     >
-                      <div className="w-64 h-80 overflow-visible rounded-t-full rounded-b-3xl bg-muted">
+                      <div className="w-full h-96 overflow-visible rounded-t-full rounded-b-3xl bg-muted">
                         <img
                           src={imageMap[product.image]}
                           alt={product.title}
@@ -262,39 +247,23 @@ export default function Home() {
                           data-testid={`img-product-${product.id}`}
                         />
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-t-full rounded-b-3xl flex items-end justify-center pb-6 pointer-events-none">
+                      <div 
+                        className={`absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent transition-opacity duration-300 rounded-t-full rounded-b-3xl flex flex-col items-center justify-end pb-8 pointer-events-none ${
+                          isMiddle ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                        }`}
+                      >
                         <div className="text-center">
-                          <p className="text-sm font-medium text-foreground uppercase tracking-wider">
-                            {product.category}
+                          <p className="text-lg font-semibold text-foreground mb-1" data-testid={`text-product-title-${product.id}`}>
+                            {product.title}
+                          </p>
+                          <p className="text-base font-medium text-muted-foreground" data-testid={`text-product-price-${product.id}`}>
+                            ${product.price}
                           </p>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={handleNext}
-                  className="hover-elevate active-elevate-2 bg-background/80 backdrop-blur-sm rounded-full w-12 h-12 z-10"
-                  data-testid="button-carousel-next"
-                >
-                  <ChevronRight className="w-6 h-6" />
-                </Button>
-              </div>
-
-              <div className="flex justify-center gap-2 mt-8">
-                {products.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                      idx === currentIndex ? "bg-foreground w-8" : "bg-muted-foreground/30"
-                    }`}
-                    data-testid={`button-dot-${idx}`}
-                  />
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
